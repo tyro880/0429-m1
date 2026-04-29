@@ -51,3 +51,31 @@ export function getMockExpressData() {
     method: 'get'
   })
 }
+
+export function getTodayInboundCount() {
+  return request({
+    url: '/express/stats/today-inbound',
+    method: 'get'
+  })
+}
+
+export function getTodayPickupCount() {
+  return request({
+    url: '/express/stats/today-pickup',
+    method: 'get'
+  })
+}
+
+export function getOverdueCount() {
+  return request({
+    url: '/express/stats/overdue',
+    method: 'get'
+  })
+}
+
+export function getLast7DaysTrend() {
+  return request({
+    url: '/express/stats/trend',
+    method: 'get'
+  })
+}

@@ -5,11 +5,16 @@ import com.example.express.mapper.ExpressMapper;
 import com.example.express.service.ExpressService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class ExpressServiceImpl implements ExpressService {
@@ -131,5 +136,77 @@ public class ExpressServiceImpl implements ExpressService {
         list.add(e5);
         
         return list;
+    }
+    
+    @Override
+    public int getTodayInboundCount() {
+        return expressMapper.countTodayInbound();
+    }
+    
+    @Override
+    public int getTodayPickupCount() {
+        return expressMapper.countTodayPickup();
+    }
+    
+    @Override
+    public int getOverdueCount() {
+        return expressMapper.countOverdueExpress();
+    }
+    
+    @Override
+    public List<Map<String, Object>> getLast7DaysTrend() {
+        List<Map<String, Object>> inboundTrend = expressMapper.findLast7DaysTrend();
+        List<Map<String, Object>> pickupTrend = expressMapper.findLast7DaysPickupTrend();
+        
+        Map<String, Integer> inboundMap = new HashMap<>();
+        Map<String, Integer> pickupMap = new HashMap<>();
+        
+        for (Map<String, Object> item : inboundTrend) {
+            Object dateObj = item.get("date");
+            String dateStr = dateObj != null ? dateObj.toString() : "";
+            Object countObj = item.get("inboundCount");
+            int count = countObj != null ? ((Number) countObj).intValue() : 0;
+            inboundMap.put(dateStr, count);
+        }
+        
+        for (Map<String, Object> item : pickupTrend) {
+            Object dateObj = item.get("date");
+            String dateStr = dateObj != null ? dateObj.toString() : "";
+            Object countObj = item.get("pickupCount");
+            int count = countObj != null ? ((Number) countObj).intValue() : 0;
+            pickupMap.put(dateStr, count);
+        }
+        
+        List<Map<String, Object>> result = new ArrayList<>();
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+        
+        for (int i = 6; i >= 0; i--) {
+            LocalDate date = LocalDate.now().minusDays(i);
+            String dateStr = date.format(formatter);
+            
+            Map<String, Object> dayData = new HashMap<>();
+            dayData.put("date", dateStr);
+            dayData.put("inboundCount", inboundMap.getOrDefault(dateStr, 0));
+            dayData.put("pickupCount", pickupMap.getOrDefault(dateStr, 0));
+            result.add(dayData);
+        }
+        
+        return result;
+    }
+    
+    @Override
+    @Transactional
+    public int updateOverdueExpressStatus() {
+        List<Express> overdueExpress = expressMapper.findOverdueExpressForUpdate();
+        int updatedCount = 0;
+        
+        for (Express express : overdueExpress) {
+            int result = expressMapper.updateStatus(express.getId(), "滞留");
+            if (result > 0) {
+                updatedCount++;
+            }
+        }
+        
+        return updatedCount;
     }
 }

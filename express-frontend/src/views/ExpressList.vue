@@ -29,20 +29,28 @@
         </div>
       </template>
       
-      <el-table :data="expressList" style="width: 100%" v-loading="loading" stripe>
+      <el-table 
+        :data="expressList" 
+        style="width: 100%" 
+        v-loading="loading" 
+        stripe
+        :row-style="getRowStyle"
+      >
         <el-table-column prop="id" label="ID" width="80" align="center" />
         <el-table-column prop="expressNo" label="快递单号" min-width="200" align="center" />
         <el-table-column prop="receiver" label="收件人" width="120" align="center" />
-        <el-table-column prop="status" label="状态" width="100" align="center">
+        <el-table-column prop="status" label="状态" width="120" align="center">
           <template #default="scope">
-            <el-tag :type="scope.row.status === '待取' ? 'danger' : 'success'" effect="dark">
+            <el-tag :type="getStatusTagType(scope.row.status)" effect="dark">
               {{ scope.row.status }}
             </el-tag>
           </template>
         </el-table-column>
         <el-table-column prop="createTime" label="入库时间" min-width="180" align="center">
           <template #default="scope">
-            {{ formatTime(scope.row.createTime) }}
+            <span :style="{ color: isOverdue(scope.row.createTime) && scope.row.status !== '已取' ? '#E6A23C' : '' }">
+              {{ formatTime(scope.row.createTime) }}
+            </span>
           </template>
         </el-table-column>
         <el-table-column label="操作" width="120" align="center" fixed="right">
@@ -167,6 +175,33 @@ const formatTime = (time) => {
   const minutes = String(date.getMinutes()).padStart(2, '0')
   const seconds = String(date.getSeconds()).padStart(2, '0')
   return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`
+}
+
+const isOverdue = (createTime) => {
+  if (!createTime) return false
+  const createDate = new Date(createTime)
+  const now = new Date()
+  const diffDays = Math.floor((now - createDate) / (1000 * 60 * 60 * 24))
+  return diffDays > 3
+}
+
+const getStatusTagType = (status) => {
+  switch (status) {
+    case '已取':
+      return 'success'
+    case '滞留':
+      return 'warning'
+    case '待取':
+    default:
+      return 'danger'
+  }
+}
+
+const getRowStyle = ({ row }) => {
+  if (row.status !== '已取' && isOverdue(row.createTime)) {
+    return { backgroundColor: 'rgba(255, 237, 204, 0.5)' }
+  }
+  return {}
 }
 
 const fetchData = async () => {

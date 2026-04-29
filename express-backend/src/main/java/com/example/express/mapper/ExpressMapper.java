@@ -5,6 +5,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
+import java.util.Map;
 
 @Mapper
 public interface ExpressMapper {
@@ -22,4 +23,16 @@ public interface ExpressMapper {
     int updateStatus(@Param("id") Long id, @Param("status") String status);
     
     List<Express> searchByKeyword(@Param("keyword") String keyword);
+    
+    int countTodayInbound();
+    
+    int countTodayPickup();
+    
+    int countOverdueExpress();
+    
+    List<Map<String, Object>> findLast7DaysTrend();
+    
+    List<Map<String, Object>> findLast7DaysPickupTrend();
+    
+    List<Express> findOverdueExpressForUpdate();
 }

@@ -162,4 +162,68 @@ public class ExpressController {
         }
         return result;
     }
+    
+    @GetMapping("/stats/today-inbound")
+    public Map<String, Object> getTodayInboundCount() {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            int count = expressService.getTodayInboundCount();
+            result.put("code", 200);
+            result.put("message", "success");
+            result.put("data", count);
+        } catch (Exception e) {
+            result.put("code", 500);
+            result.put("message", "error: " + e.getMessage());
+            result.put("data", null);
+        }
+        return result;
+    }
+    
+    @GetMapping("/stats/today-pickup")
+    public Map<String, Object> getTodayPickupCount() {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            int count = expressService.getTodayPickupCount();
+            result.put("code", 200);
+            result.put("message", "success");
+            result.put("data", count);
+        } catch (Exception e) {
+            result.put("code", 500);
+            result.put("message", "error: " + e.getMessage());
+            result.put("data", null);
+        }
+        return result;
+    }
+    
+    @GetMapping("/stats/overdue")
+    public Map<String, Object> getOverdueCount() {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            int count = expressService.getOverdueCount();
+            result.put("code", 200);
+            result.put("message", "success");
+            result.put("data", count);
+        } catch (Exception e) {
+            result.put("code", 500);
+            result.put("message", "error: " + e.getMessage());
+            result.put("data", null);
+        }
+        return result;
+    }
+    
+    @GetMapping("/stats/trend")
+    public Map<String, Object> getLast7DaysTrend() {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            List<Map<String, Object>> trend = expressService.getLast7DaysTrend();
+            result.put("code", 200);
+            result.put("message", "success");
+            result.put("data", trend);
+        } catch (Exception e) {
+            result.put("code", 500);
+            result.put("message", "error: " + e.getMessage());
+            result.put("data", null);
+        }
+        return result;
+    }
 }

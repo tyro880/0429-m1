@@ -64,4 +64,53 @@
         ORDER BY create_time DESC
     </select>
 
+    <select id="countTodayInbound" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM express
+        WHERE DATE(create_time) = CURDATE()
+    </select>
+
+    <select id="countTodayPickup" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM express
+        WHERE status = '已取'
+          AND DATE(update_time) = CURDATE()
+    </select>
+
+    <select id="countOverdueExpress" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM express
+        WHERE status IN ('待取', '滞留')
+          AND DATEDIFF(NOW(), create_time) > 3
+    </select>
+
+    <select id="findLast7DaysTrend" resultType="java.util.Map">
+        SELECT
+            DATE(create_time) as date,
+            COUNT(*) as inboundCount
+        FROM express
+        WHERE DATE(create_time) >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
+        GROUP BY DATE(create_time)
+        ORDER BY date
+    </select>
+
+    <select id="findLast7DaysPickupTrend" resultType="java.util.Map">
+        SELECT
+            DATE(update_time) as date,
+            COUNT(*) as pickupCount
+        FROM express
+        WHERE status = '已取'
+          AND DATE(update_time) >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
+        GROUP BY DATE(update_time)
+        ORDER BY date
+    </select>
+
+    <select id="findOverdueExpressForUpdate" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM express
+        WHERE status = '待取'
+          AND DATEDIFF(NOW(), create_time) > 3
+    </select>
+
 </mapper>

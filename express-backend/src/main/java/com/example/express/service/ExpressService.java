@@ -2,6 +2,7 @@ package com.example.express.service;
 
 import com.example.express.entity.Express;
 import java.util.List;
+import java.util.Map;
 
 public interface ExpressService {
     
@@ -20,4 +21,14 @@ public interface ExpressService {
     List<Express> searchByKeyword(String keyword);
     
     List<Express> getMockExpressData();
+    
+    int getTodayInboundCount();
+    
+    int getTodayPickupCount();
+    
+    int getOverdueCount();
+    
+    List<Map<String, Object>> getLast7DaysTrend();
+    
+    int updateOverdueExpressStatus();
 }
