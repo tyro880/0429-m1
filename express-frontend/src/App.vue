@@ -71,7 +71,8 @@
         </div>
         
         <div class="content-wrapper">
-          <router-view></router-view>
+          <Forbidden v-if="isForbidden" />
+          <router-view v-else></router-view>
         </div>
       </el-main>
     </el-container>
@@ -83,6 +84,7 @@ import { computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import { ElMessageBox, ElMessage } from 'element-plus'
+import Forbidden from '@/views/Forbidden.vue'
 import { 
   Box, 
   TrendCharts, 
@@ -159,6 +161,10 @@ const currentBreadcrumb = computed(() => {
   }
   
   return defaultBreadcrumb
+})
+
+const isForbidden = computed(() => {
+  return route.meta._forbidden === true
 })
 
 const handleDropdownCommand = async (command) => {

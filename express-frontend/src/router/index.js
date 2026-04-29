@@ -1,9 +1,10 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import ExpressList from '../views/ExpressList.vue'
-import Dashboard from '../views/Dashboard.vue'
-import Login from '../views/Login.vue'
-import NotFound from '../views/NotFound.vue'
 import { useUserStore } from '@/stores/user'
+
+const Login = () => import('@/views/Login.vue')
+const Dashboard = () => import('@/views/Dashboard.vue')
+const ExpressList = () => import('@/views/ExpressList.vue')
+const NotFound = () => import('@/views/NotFound.vue')
 
 const routes = [
   {
@@ -53,9 +54,7 @@ const routes = [
   {
     path: '/admin',
     name: 'Admin',
-    component: {
-      template: '<div class="admin-page"><el-card><template #header><span>系统管理</span></template><p style="text-align: center; padding: 60px; color: #909399;">管理员专属页面，普通员工无法访问</p></el-card></div>'
-    },
+    component: () => import('@/views/Admin.vue'),
     meta: {
       title: '系统管理',
       isMenu: true,
@@ -88,15 +87,35 @@ const routes = [
 
 const router = createRouter({
   history: createWebHistory(),
-  routes
+  routes,
+  scrollBehavior(to, from, savedPosition) {
+    if (savedPosition) {
+      return savedPosition
+    } else {
+      return { top: 0, left: 0 }
+    }
+  }
 })
 
-router.beforeEach((to, from, next) => {
+let initializingPromise = null
+
+async function ensureAuthInitialized() {
   const userStore = useUserStore()
   
-  if (!userStore.isLoggedIn.value) {
-    userStore.initUser()
+  if (!userStore.initialized.value) {
+    if (!initializingPromise) {
+      initializingPromise = userStore.validateToken()
+        .finally(() => {
+        initializingPromise = null
+      })
+    }
+    await initializingPromise
   }
+  return userStore
+}
+
+router.beforeEach(async (to, from, next) => {
+  const userStore = await ensureAuthInitialized()
   
   document.title = to.meta.title ? `${to.meta.title} - 快递收发管理系统` : '快递收发管理系统'
   
@@ -120,8 +139,7 @@ router.beforeEach((to, from, next) => {
   if (to.meta.roles) {
     const hasPermission = to.meta.roles.includes(userStore.role.value)
     if (!hasPermission) {
-      next('/404')
-      return
+      to.meta._forbidden = true
     }
   }
   
