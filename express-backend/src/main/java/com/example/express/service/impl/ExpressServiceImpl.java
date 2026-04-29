@@ -5,6 +5,7 @@ import com.example.express.mapper.ExpressMapper;
 import com.example.express.service.ExpressService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -19,6 +20,59 @@ public class ExpressServiceImpl implements ExpressService {
     @Override
     public List<Express> getRecentExpress(int limit) {
         return expressMapper.findRecentExpress(limit);
+    }
+    
+    @Override
+    public List<Express> getAllExpress() {
+        return expressMapper.findAll();
+    }
+    
+    @Override
+    public Express getById(Long id) {
+        return expressMapper.findById(id);
+    }
+    
+    @Override
+    public Express getByExpressNo(String expressNo) {
+        return expressMapper.findByExpressNo(expressNo);
+    }
+    
+    @Override
+    public boolean addExpress(Express express) {
+        if (express == null || !StringUtils.hasText(express.getExpressNo()) || !StringUtils.hasText(express.getReceiver())) {
+            return false;
+        }
+        
+        Express existing = expressMapper.findByExpressNo(express.getExpressNo());
+        if (existing != null) {
+            return false;
+        }
+        
+        int result = expressMapper.insert(express);
+        return result > 0;
+    }
+    
+    @Override
+    public boolean updateStatus(Long id, String status) {
+        if (id == null || !StringUtils.hasText(status)) {
+            return false;
+        }
+        
+        Express existing = expressMapper.findById(id);
+        if (existing == null) {
+            return false;
+        }
+        
+        int result = expressMapper.updateStatus(id, status);
+        return result > 0;
+    }
+    
+    @Override
+    public List<Express> searchByKeyword(String keyword) {
+        if (!StringUtils.hasText(keyword)) {
+            return expressMapper.findAll();
+        }
+        return expressMapper.searchByKeyword(keyword);
     }
     
     @Override

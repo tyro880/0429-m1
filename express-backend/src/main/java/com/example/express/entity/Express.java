@@ -10,4 +10,5 @@ public class Express {
     private String receiver;
     private String status;
     private LocalDateTime createTime;
+    private LocalDateTime updateTime;
 }

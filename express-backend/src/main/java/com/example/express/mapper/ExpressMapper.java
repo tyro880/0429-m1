@@ -2,13 +2,24 @@ package com.example.express.mapper;
 
 import com.example.express.entity.Express;
 import org.apache.ibatis.annotations.Mapper;
-import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 
 @Mapper
 public interface ExpressMapper {
     
-    @Select("SELECT id, express_no, receiver, status, create_time FROM express ORDER BY create_time DESC LIMIT #{limit}")
-    List<Express> findRecentExpress(int limit);
+    List<Express> findRecentExpress(@Param("limit") int limit);
+    
+    List<Express> findAll();
+    
+    Express findById(@Param("id") Long id);
+    
+    Express findByExpressNo(@Param("expressNo") String expressNo);
+    
+    int insert(Express express);
+    
+    int updateStatus(@Param("id") Long id, @Param("status") String status);
+    
+    List<Express> searchByKeyword(@Param("keyword") String keyword);
 }
