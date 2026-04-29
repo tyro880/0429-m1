@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.express.mapper.ExpressMapper">
+
+    <resultMap id="BaseResultMap" type="com.example.express.entity.Express">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="express_no" property="expressNo" jdbcType="VARCHAR"/>
+        <result column="receiver" property="receiver" jdbcType="VARCHAR"/>
+        <result column="status" property="status" jdbcType="VARCHAR"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, express_no, receiver, status, create_time, update_time
+    </sql>
+
+    <select id="findRecentExpress" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM express
+        ORDER BY create_time DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="findAll" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM express
+        ORDER BY create_time DESC
+    </select>
+
+    <select id="findById" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM express
+        WHERE id = #{id}
+    </select>
+
+    <select id="findByExpressNo" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM express
+        WHERE express_no = #{expressNo}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO express (express_no, receiver, status, create_time, update_time)
+        VALUES (#{expressNo}, #{receiver}, '待取', NOW(), NOW())
+    </insert>
+
+    <update id="updateStatus">
+        UPDATE express
+        SET status = #{status}, update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <select id="searchByKeyword" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM express
+        WHERE express_no LIKE CONCAT('%', #{keyword}, '%')
+           OR receiver LIKE CONCAT('%', #{keyword}, '%')
+        ORDER BY create_time DESC
+    </select>
+
+    <select id="countTodayInbound" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM express
+        WHERE DATE(create_time) = CURDATE()
+    </select>
+
+    <select id="countTodayPickup" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM express
+        WHERE status = '已取'
+          AND DATE(update_time) = CURDATE()
+    </select>
+
+    <select id="countOverdueExpress" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM express
+        WHERE status IN ('待取', '滞留')
+          AND DATEDIFF(NOW(), create_time) > 3
+    </select>
+
+    <select id="findLast7DaysTrend" resultType="java.util.Map">
+        SELECT
+            DATE(create_time) as date,
+            COUNT(*) as inboundCount
+        FROM express
+        WHERE DATE(create_time) >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
+        GROUP BY DATE(create_time)
+        ORDER BY date
+    </select>
+
+    <select id="findLast7DaysPickupTrend" resultType="java.util.Map">
+        SELECT
+            DATE(update_time) as date,
+            COUNT(*) as pickupCount
+        FROM express
+        WHERE status = '已取'
+          AND DATE(update_time) >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
+        GROUP BY DATE(update_time)
+        ORDER BY date
+    </select>
+
+    <select id="findOverdueExpressForUpdate" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM express
+        WHERE status = '待取'
+          AND DATEDIFF(NOW(), create_time) > 3
+    </select>
+
+</mapper>
