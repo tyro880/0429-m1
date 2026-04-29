@@ -14,7 +14,7 @@
               @keyup.enter="handleSearch"
             >
               <template #append>
-                <el-button icon="Search" @click="handleSearch" />
+                <el-button :icon="Search" @click="handleSearch" />
               </template>
             </el-input>
             <el-button type="success" @click="openAddDialog">
@@ -50,7 +50,7 @@
             <el-button
               type="primary"
               size="small"
-              :disabled="scope.row.status === '已取'"
+              :disabled="scope.row.status === '已取' || pickupLoading"
               @click="handlePickup(scope.row)"
             >
               取件
@@ -67,18 +67,27 @@
       title="快递入库登记"
       width="500px"
       :close-on-click-modal="false"
+      :close-on-press-escape="!addLoading"
     >
       <el-form :model="addForm" :rules="addRules" ref="addFormRef" label-width="100px">
         <el-form-item label="快递单号" prop="expressNo">
-          <el-input v-model="addForm.expressNo" placeholder="请输入快递单号" />
+          <el-input 
+            v-model="addForm.expressNo" 
+            placeholder="请输入快递单号"
+            :disabled="addLoading"
+          />
         </el-form-item>
         <el-form-item label="收件人" prop="receiver">
-          <el-input v-model="addForm.receiver" placeholder="请输入收件人姓名" />
+          <el-input 
+            v-model="addForm.receiver" 
+            placeholder="请输入收件人姓名"
+            :disabled="addLoading"
+          />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="addDialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleAdd" :loading="addLoading">确认入库</el-button>
+        <el-button @click="addDialogVisible = false" :disabled="addLoading">取消</el-button>
+        <el-button type="primary" @click="handleAdd" :loading="addLoading" :disabled="addLoading">确认入库</el-button>
       </template>
     </el-dialog>
 
@@ -86,6 +95,8 @@
       v-model="pickupDialogVisible"
       title="确认取件"
       width="400px"
+      :close-on-click-modal="!pickupLoading"
+      :close-on-press-escape="!pickupLoading"
     >
       <div style="text-align: center; padding: 20px 0">
         <el-icon :size="60" color="#E6A23C"><Warning /></el-icon>
@@ -100,8 +111,8 @@
         </p>
       </div>
       <template #footer>
-        <el-button @click="pickupDialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="confirmPickup" :loading="pickupLoading">确认取件</el-button>
+        <el-button @click="pickupDialogVisible = false" :disabled="pickupLoading">取消</el-button>
+        <el-button type="primary" @click="confirmPickup" :loading="pickupLoading" :disabled="pickupLoading">确认取件</el-button>
       </template>
     </el-dialog>
   </div>
@@ -109,8 +120,9 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
+import { Search, Plus, Refresh, Warning } from '@element-plus/icons-vue'
 import { getAllExpress, searchExpress, addExpress, pickupExpress } from '@/api/express'
-import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
+import { ElMessage } from 'element-plus'
 
 const expressList = ref([])
 const loading = ref(false)
@@ -118,14 +130,27 @@ const searchKeyword = ref('')
 
 const addDialogVisible = ref(false)
 const addLoading = ref(false)
-const addFormRef = ref<FormInstance>()
+const addFormRef = ref(null)
 const addForm = reactive({
   expressNo: '',
   receiver: ''
 })
-const addRules: FormRules = {
-  expressNo: [{ required: true, message: '请输入快递单号', trigger: 'blur' }],
-  receiver: [{ required: true, message: '请输入收件人', trigger: 'blur' }]
+
+const validateTrim = (rule, value, callback) => {
+  if (!value || !value.trim()) {
+    callback(new Error('此项不能为空'))
+  } else {
+    callback()
+  }
+}
+
+const addRules = {
+  expressNo: [
+    { required: true, validator: validateTrim, trigger: 'blur' }
+  ],
+  receiver: [
+    { required: true, validator: validateTrim, trigger: 'blur' }
+  ]
 }
 
 const pickupDialogVisible = ref(false)
@@ -165,9 +190,10 @@ const refreshData = () => {
 const handleSearch = async () => {
   loading.value = true
   try {
-    const res = await searchExpress(searchKeyword.value)
+    const keyword = searchKeyword.value ? searchKeyword.value.trim() : ''
+    const res = await searchExpress(keyword)
     expressList.value = res.data || []
-    if (searchKeyword.value) {
+    if (keyword) {
       ElMessage.info(`搜索完成，共找到 ${expressList.value.length} 条记录`)
     }
   } catch (error) {
@@ -181,19 +207,25 @@ const handleSearch = async () => {
 const openAddDialog = () => {
   addForm.expressNo = ''
   addForm.receiver = ''
-  addFormRef.value?.resetFields()
+  if (addFormRef.value) {
+    addFormRef.value.resetFields()
+  }
   addDialogVisible.value = true
 }
 
 const handleAdd = async () => {
-  if (!addFormRef.value) return
+  if (!addFormRef.value || addLoading.value) return
+  
   await addFormRef.value.validate(async (valid) => {
     if (valid) {
       addLoading.value = true
       try {
+        const trimmedExpressNo = addForm.expressNo.trim()
+        const trimmedReceiver = addForm.receiver.trim()
+        
         await addExpress({
-          expressNo: addForm.expressNo,
-          receiver: addForm.receiver
+          expressNo: trimmedExpressNo,
+          receiver: trimmedReceiver
         })
         ElMessage.success('入库成功')
         addDialogVisible.value = false
@@ -208,12 +240,14 @@ const handleAdd = async () => {
 }
 
 const handlePickup = (row) => {
+  if (row.status === '已取' || pickupLoading.value) return
   currentExpress.value = row
   pickupDialogVisible.value = true
 }
 
 const confirmPickup = async () => {
-  if (!currentExpress.value) return
+  if (!currentExpress.value || pickupLoading.value) return
+  
   pickupLoading.value = true
   try {
     await pickupExpress(currentExpress.value.id)

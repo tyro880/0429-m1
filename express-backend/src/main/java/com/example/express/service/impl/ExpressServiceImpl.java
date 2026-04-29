@@ -39,11 +39,21 @@ public class ExpressServiceImpl implements ExpressService {
     
     @Override
     public boolean addExpress(Express express) {
-        if (express == null || !StringUtils.hasText(express.getExpressNo()) || !StringUtils.hasText(express.getReceiver())) {
+        if (express == null) {
             return false;
         }
         
-        Express existing = expressMapper.findByExpressNo(express.getExpressNo());
+        String trimmedExpressNo = express.getExpressNo() != null ? express.getExpressNo().trim() : null;
+        String trimmedReceiver = express.getReceiver() != null ? express.getReceiver().trim() : null;
+        
+        if (!StringUtils.hasText(trimmedExpressNo) || !StringUtils.hasText(trimmedReceiver)) {
+            return false;
+        }
+        
+        express.setExpressNo(trimmedExpressNo);
+        express.setReceiver(trimmedReceiver);
+        
+        Express existing = expressMapper.findByExpressNo(trimmedExpressNo);
         if (existing != null) {
             return false;
         }
@@ -69,10 +79,11 @@ public class ExpressServiceImpl implements ExpressService {
     
     @Override
     public List<Express> searchByKeyword(String keyword) {
-        if (!StringUtils.hasText(keyword)) {
+        String trimmedKeyword = keyword != null ? keyword.trim() : null;
+        if (!StringUtils.hasText(trimmedKeyword)) {
             return expressMapper.findAll();
         }
-        return expressMapper.searchByKeyword(keyword);
+        return expressMapper.searchByKeyword(trimmedKeyword);
     }
     
     @Override
